@@ -1,0 +1,3 @@
+{"id":"test_001","category":"reasoning","input":"A train travels 120 km in 2 hours. Calculate its average speed.","expected_output":"60 km/h","evaluation_type":"numeric_tolerance","metadata":{}}
+{"id":"test_002","category":"json_generation","input":"Respond with valid JSON containing a key named status.","expected_output":"{\"status\":\"ok\"}","evaluation_type":"json_validation","metadata":{}}
+{"id":"test_003","category":"general_knowledge","input":"What is the capital of France?","expected_output":"Paris","evaluation_type":"exact_match","metadata":{}}
