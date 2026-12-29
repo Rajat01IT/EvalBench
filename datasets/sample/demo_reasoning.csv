@@ -1,0 +1,5 @@
+id,category,input,expected_output,evaluation_type,metadata
+csv_001,mathematics,"A train travels 120 km in 2 hours. Calculate its average speed.","60 km/h",numeric_tolerance,"{""relative_tolerance"":0.01}"
+csv_002,json_generation,"Respond with valid JSON containing a key named status.","{""status"":""ok""}",json_validation,"{""json_mode"":""keys_only""}"
+csv_003,general_knowledge,"What is the capital of France?","Paris",exact_match,"{""case_sensitive"":false}"
+csv_004,reasoning,"Name two benefits of automated testing.","automated, regression",keyword_match,"{}"
