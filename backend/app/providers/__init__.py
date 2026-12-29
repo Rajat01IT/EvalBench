@@ -18,7 +18,7 @@ PROVIDER_MODEL_CATALOG = [
     },
     {
         "provider_type": "gemini",
-        "models": ["gemini-2.5-flash", "gemini-2.5-pro", "gemini-2.0-flash", "gemini-1.5-flash"],
+        "models": ["gemini-2.5-flash", "gemini-2.5-flash-lite", "gemini-2.5-pro"],
         "supports_streaming": True,
         "pricing_configurable": True,
     },

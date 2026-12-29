@@ -86,3 +86,7 @@ class BaseProvider(ABC):
     @abstractmethod
     async def validate_connection(self, *, client: httpx.AsyncClient | None = None) -> tuple[bool, str | None]:
         raise NotImplementedError
+
+    @abstractmethod
+    async def list_models(self, *, client: httpx.AsyncClient | None = None) -> list[str]:
+        raise NotImplementedError

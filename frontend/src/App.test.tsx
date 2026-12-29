@@ -42,7 +42,7 @@ test("shows login screen when unauthenticated and supports switching to register
   expect(screen.getByRole("heading", { name: "Create account" })).toBeInTheDocument();
 });
 
-test("authenticated dashboard renders full navigation and allows multi-model benchmark config", async () => {
+test("4-step Benchmark Wizard submits 2 models and controlled temperature", async () => {
   setStoredToken("fake-test-jwt");
   const startMock = vi.fn().mockResolvedValue({
     ok: true,
@@ -73,17 +73,18 @@ test("authenticated dashboard renders full navigation and allows multi-model ben
           ],
         };
       }
-      if (url.endsWith("/providers")) return { ok: true, json: async () => [] };
+      if (url.endsWith("/providers") || url.endsWith("/prompts") || url.endsWith("/pricing")) {
+        return { ok: true, json: async () => [] };
+      }
       if (url.endsWith("/models")) {
         return {
           ok: true,
           json: async () => [
             { provider_type: "openai", models: ["gpt-4o-mini"], supports_streaming: true, pricing_configurable: true },
-            { provider_type: "gemini", models: ["gemini-1.5-flash"], supports_streaming: true, pricing_configurable: true },
+            { provider_type: "gemini", models: ["gemini-2.5-flash"], supports_streaming: true, pricing_configurable: true },
           ],
         };
       }
-      if (url.endsWith("/prompts")) return { ok: true, json: async () => [] };
       if (url.endsWith("/benchmarks") && (!init?.method || init.method === "GET")) {
         return { ok: true, json: async () => [] };
       }
@@ -113,24 +114,54 @@ test("authenticated dashboard renders full navigation and allows multi-model ben
 
   renderApp("/run");
   await waitFor(
-    () => expect(screen.getByRole("heading", { name: "New Benchmark" })).toBeInTheDocument(),
+    () => expect(screen.getByRole("heading", { name: "Compare AI Models" })).toBeInTheDocument(),
     { timeout: 10000 },
   );
 
-  // Wait for datasets query to populate <option> before selecting
-  await screen.findByRole("option", { name: /Demo Reasoning Dataset/i });
-  const datasetSelect = screen.getByLabelText("Dataset");
-  fireEvent.change(datasetSelect, { target: { value: "ds-1" } });
+  // Step 1 -> Step 2
+  fireEvent.click(screen.getByRole("button", { name: /Next/i }));
+  expect(screen.getByText(/Select AI providers & models \(2\)/i)).toBeInTheDocument();
 
-  // Change temperature (verifies controlled state bug is fixed!)
+  // Step 2 -> Step 3
+  fireEvent.click(screen.getByRole("button", { name: /Next/i }));
+  const dsCard = await screen.findByText("Demo Reasoning Dataset");
+  fireEvent.click(dsCard);
+
+  // Step 3 -> Step 4
+  fireEvent.click(screen.getByRole("button", { name: /Next/i }));
+  fireEvent.click(screen.getByText(/Show advanced settings/i));
   const tempInput = screen.getByLabelText(/Temperature/i);
   fireEvent.change(tempInput, { target: { value: "0.7" } });
 
-  // Submit benchmark with 2 models by default
-  fireEvent.click(screen.getByRole("button", { name: "Start benchmark" }));
+  fireEvent.click(screen.getByRole("button", { name: /Start Demo Benchmark/i }));
   await waitFor(() => expect(startMock).toHaveBeenCalledTimes(1));
   const payload = JSON.parse(String(startMock.mock.calls[0][1].body));
   expect(payload.models).toHaveLength(2);
   expect(payload.temperature).toBe(0.7);
   expect(payload.dataset_id).toBe("ds-1");
+  expect(payload.is_demo).toBe(true);
 }, 20000);
+
+test("Help Center searches beginner guides and plain-English glossary", async () => {
+  setStoredToken("fake-test-jwt");
+  vi.stubGlobal(
+    "fetch",
+    vi.fn(async (input: RequestInfo | URL) => {
+      const url = String(input);
+      if (url.endsWith("/auth/me")) {
+        return { ok: true, json: async () => ({ id: "u1", email: "dev@example.com", display_name: "Dev User" }) };
+      }
+      return { ok: true, json: async () => [] };
+    }),
+  );
+
+  renderApp("/docs");
+  await waitFor(() => expect(screen.getByRole("heading", { name: "Documentation & Help Center" })).toBeInTheDocument(), {
+    timeout: 10000,
+  });
+
+  const search = screen.getByRole("searchbox");
+  fireEvent.change(search, { target: { value: "P95" } });
+  expect(screen.getByText("P95")).toBeInTheDocument();
+  expect(screen.getByText(/95th-percentile response time/i)).toBeInTheDocument();
+}, 15000);

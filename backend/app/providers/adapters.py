@@ -45,7 +45,11 @@ def _classify_http_error(response: httpx.Response, secrets: list[str]) -> Provid
 
     if status in (401, 403):
         return ProviderError(message, error_type="auth", status_code=status, retryable=False)
+    if status == 404:
+        return ProviderError(message, error_type="model_not_found", status_code=status, retryable=False)
     if status == 429:
+        if "insufficient_quota" in message.lower() or "quota" in snippet.lower() and "billing" in snippet.lower():
+            return ProviderError(message, error_type="insufficient_quota", status_code=status, retryable=False)
         return ProviderError(message, error_type="rate_limit", status_code=status, retryable=True, retry_after=retry_after)
     if status in _RETRYABLE_STATUS_CODES:
         return ProviderError(message, error_type="provider_error", status_code=status, retryable=True, retry_after=retry_after)
@@ -295,6 +299,22 @@ class OpenAICompatibleProvider(BaseProvider):
         except Exception as exc:
             return False, sanitize_error(exc, extra_secrets=secrets)
 
+    async def list_models(self, *, client: httpx.AsyncClient | None = None) -> list[str]:
+        if self.require_api_key and not self.api_key:
+            raise ProviderError("API key is missing.", error_type="auth", retryable=False)
+        base = self._resolved_base_url()
+        url = f"{base}/models"
+        secrets = [self.api_key] if self.api_key else []
+        if client is not None:
+            response = await client.get(url, headers=self._headers())
+        else:
+            async with _new_client(min(self.timeout, 15.0)) as own_client:
+                response = await own_client.get(url, headers=self._headers())
+        if response.status_code >= 400:
+            raise _classify_http_error(response, secrets)
+        data = response.json()
+        return sorted({str(item["id"]) for item in (data.get("data") or []) if isinstance(item, dict) and item.get("id")})
+
 
 class OpenAIProvider(OpenAICompatibleProvider):
     default_base_url = "https://api.openai.com/v1"
@@ -452,6 +472,31 @@ class GeminiProvider(BaseProvider):
         except Exception as exc:
             return False, sanitize_error(exc, extra_secrets=secrets)
 
+    async def list_models(self, *, client: httpx.AsyncClient | None = None) -> list[str]:
+        if not self.api_key:
+            raise ProviderError("API key is missing.", error_type="auth", retryable=False)
+        url = f"{self._base}/models"
+        secrets = [self.api_key]
+        if client is not None:
+            response = await client.get(url, headers=self._headers())
+        else:
+            async with _new_client(min(self.timeout, 15.0)) as own_client:
+                response = await own_client.get(url, headers=self._headers())
+        if response.status_code >= 400:
+            raise _classify_http_error(response, secrets)
+        data = response.json()
+        models = []
+        for item in data.get("models") or []:
+            if not isinstance(item, dict):
+                continue
+            methods = item.get("supportedGenerationMethods") or []
+            if methods and "generateContent" not in methods:
+                continue
+            name = str(item.get("name") or "")
+            if name:
+                models.append(name.removeprefix("models/"))
+        return sorted(set(models))
+
 
 class AnthropicProvider(BaseProvider):
     supports_streaming = True
@@ -598,3 +643,18 @@ class AnthropicProvider(BaseProvider):
             return False, str(_classify_http_error(response, secrets))
         except Exception as exc:
             return False, sanitize_error(exc, extra_secrets=secrets)
+
+    async def list_models(self, *, client: httpx.AsyncClient | None = None) -> list[str]:
+        if not self.api_key:
+            raise ProviderError("API key is missing.", error_type="auth", retryable=False)
+        url = f"{self._base}/models"
+        secrets = [self.api_key]
+        if client is not None:
+            response = await client.get(url, headers=self._headers())
+        else:
+            async with _new_client(min(self.timeout, 15.0)) as own_client:
+                response = await own_client.get(url, headers=self._headers())
+        if response.status_code >= 400:
+            raise _classify_http_error(response, secrets)
+        data = response.json()
+        return sorted({str(item["id"]) for item in (data.get("data") or []) if isinstance(item, dict) and item.get("id")})

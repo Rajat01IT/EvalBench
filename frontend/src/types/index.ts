@@ -27,6 +27,25 @@ export interface ProviderConfig {
   created_at?: string;
 }
 
+export interface ProviderTestResult {
+  success: boolean;
+  provider_type?: string;
+  model_id?: string;
+  response_text?: string;
+  latency_ms?: number | null;
+  input_tokens?: number | null;
+  output_tokens?: number | null;
+  total_tokens?: number | null;
+  usage_reported?: boolean;
+  estimated_cost?: number | null;
+  cost_known?: boolean;
+  currency?: string;
+  cost_label?: string;
+  retry_count?: number;
+  error?: string | null;
+  error_type?: string | null;
+}
+
 export interface ModelCatalogEntry {
   provider_type: string;
   models: string[];

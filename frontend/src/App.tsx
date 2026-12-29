@@ -2,6 +2,8 @@ import { lazy, Suspense } from "react";
 import { Navigate, Route, Routes } from "react-router-dom";
 import { ErrorBoundary } from "./components/Layout";
 import { AuthProvider, useAuth } from "./context/AuthContext";
+import { ThemeProvider } from "./context/ThemeContext";
+import { ToastProvider } from "./context/ToastContext";
 import { AuthPage } from "./pages/AuthPage";
 
 const DashboardPage = lazy(() =>
@@ -37,6 +39,9 @@ const LiveBenchmarkPage = lazy(() =>
 const ResultsPage = lazy(() =>
   import("./pages/BenchmarkPages").then((m) => ({ default: m.ResultsPage })),
 );
+const DocumentationPage = lazy(() =>
+  import("./pages/DocumentationPage").then((m) => ({ default: m.DocumentationPage })),
+);
 
 function AppRoutes() {
   const { user, loading } = useAuth();
@@ -69,6 +74,7 @@ function AppRoutes() {
         <Route path="/results/:id" element={<ResultsPage />} />
         <Route path="/compare" element={<ModelComparisonPage />} />
         <Route path="/analytics" element={<AnalyticsPage />} />
+        <Route path="/docs" element={<DocumentationPage />} />
         <Route path="/pricing" element={<PricingPage />} />
         <Route path="/settings" element={<SettingsPage />} />
         <Route path="/auth" element={<Navigate to="/" replace />} />
@@ -81,9 +87,13 @@ function AppRoutes() {
 export default function App() {
   return (
     <ErrorBoundary>
-      <AuthProvider>
-        <AppRoutes />
-      </AuthProvider>
+      <ThemeProvider>
+        <ToastProvider>
+          <AuthProvider>
+            <AppRoutes />
+          </AuthProvider>
+        </ToastProvider>
+      </ThemeProvider>
     </ErrorBoundary>
   );
 }

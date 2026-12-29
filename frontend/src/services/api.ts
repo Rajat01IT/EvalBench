@@ -97,13 +97,20 @@ export const api = {
   providers: () => request<ProviderConfig[]>("/providers"),
   createProvider: (body: { name: string; provider_type: string; api_key?: string; base_url?: string }) =>
     request<ProviderConfig>("/providers", { method: "POST", body: JSON.stringify(body) }),
-  updateProvider: (id: string, body: { name?: string; api_key?: string; base_url?: string; is_active?: boolean }) =>
+  updateProvider: (id: string, body: { name?: string; api_key?: string; clear_api_key?: boolean; base_url?: string; is_active?: boolean }) =>
     request<ProviderConfig>(`/providers/${id}`, { method: "PATCH", body: JSON.stringify(body) }),
   deleteProvider: (id: string) => request<{ deleted: boolean }>(`/providers/${id}`, { method: "DELETE" }),
   validateProvider: (providerId: string) =>
     request<{ valid: boolean; error: string | null }>("/providers/validate", {
       method: "POST",
       body: JSON.stringify({ provider_id: providerId }),
+    }),
+  discoverProviderModels: (providerId: string) =>
+    request<{ provider_id: string; provider_type: string; models: string[]; count: number }>(`/providers/${providerId}/models`),
+  testProvider: (providerId: string, body: { model_id: string; prompt?: string; temperature?: number; max_tokens?: number }) =>
+    request<import("../types").ProviderTestResult>(`/providers/${providerId}/test`, {
+      method: "POST",
+      body: JSON.stringify(body),
     }),
 
   // Datasets
