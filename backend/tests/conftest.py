@@ -1,8 +1,14 @@
 import os
+import sys
 import tempfile
 from pathlib import Path
 
 import pytest
+
+# Ensure backend/ is importable even when invoked via standalone `pytest`
+_BACKEND_DIR = str(Path(__file__).resolve().parents[1])
+if _BACKEND_DIR not in sys.path:
+    sys.path.insert(0, _BACKEND_DIR)
 
 # Must configure isolated test environment BEFORE importing app modules
 _TMPDIR = tempfile.mkdtemp(prefix="llmb_pytest_")
